@@ -4,47 +4,55 @@
 "use client"
 import { AppSidebar } from "@/components/app-sidebar"
 import { DataTable } from "./data-table"
-import {useEffect , useState} from "react"
-import {useSelector} from "react-redux"
-import {RootState} from "@/app/store/store"
-import {getRoles} from "./../../lib/api/roles"
+import { useCallback, useEffect, useState } from "react"
+import { useSelector } from "react-redux"
+import { RootState } from "@/app/store/store"
+import { getRoles } from "./../../lib/api/roles"
+import { Skeleton } from "@/components/ui/skeleton"
+import toast from "react-hot-toast"
 import {
   SidebarInset,
   SidebarProvider,
 } from "@/components/ui/sidebar"
 
 interface RoleInterface {
-  id : string;
+  id: string;
   name: string;
-  permissions: string;
-
+  description: string;
+  permissions: string[];
+  isSystem: boolean;
+  userCount: number;
 }
+
 export default function Page() {
 
-  const [prevRoles , setRoles] = useState<RoleInterface[]>([])
+  const [prevRoles, setRoles] = useState<RoleInterface[]>([])
+  const [loading, setLoading] = useState(true)
   const user = useSelector((state: RootState) => state.user)
-  useEffect(() => {
+
+  const fetchRoles = useCallback(() => {
     if (!user.session?.token) return
 
-    getRoles({page : 1, limit : 20}, user.session.token).then((data)=> {
-      let _roles : RoleInterface[] = []
-      data?.data?.roles.map((n)=>{
-        let permissions = ""
-        for(let i=0; i < n.permissions.length; i++){
-          permissions +=n.permissions[i] + " , "
-        }
-        _roles.push({
-          "id" : n._id,
-          "name": n.name,
-          "permissions": permissions
-        })
-      })
+    setLoading(true)
+    getRoles({ page: 1, limit: 100 }, user.session.token).then((data) => {
+      const _roles: RoleInterface[] = (data?.data?.roles ?? []).map((n) => ({
+        id: n._id,
+        name: n.name,
+        description: n.description ?? "",
+        permissions: n.permissions,
+        isSystem: !!n.isSystem,
+        userCount: n.userCount ?? 0,
+      }))
       setRoles(_roles)
-
-    }).catch((err : unknown)=>{
+    }).catch((err: unknown) => {
       console.log(err)
-    })
-  }, [user.session?.token]);
+      toast.error(err instanceof Error ? err.message : "Failed to load roles")
+    }).finally(() => setLoading(false))
+  }, [user.session?.token])
+
+  useEffect(() => {
+    fetchRoles()
+  }, [fetchRoles]);
 
   return (
     <SidebarProvider
@@ -61,11 +69,23 @@ export default function Page() {
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">
             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+              <div className="flex flex-col gap-1 px-4 lg:px-6">
+                <h1 className="text-2xl font-semibold">Roles</h1>
+                <p className="text-sm text-muted-foreground">
+                  Manage admin roles and the permissions they grant. Click a role to see who has it.
+                </p>
+              </div>
 
-              {prevRoles.length > 0 ? (
-                  <DataTable data={prevRoles} />
+              {loading ? (
+                <div className="flex flex-col gap-2 px-4 lg:px-6">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : prevRoles.length > 0 ? (
+                <DataTable data={prevRoles} onRefresh={fetchRoles} />
               ) : (
-                  <div className="text-center text-muted">No roles found or still loading...</div>
+                <div className="text-center text-muted">No roles found.</div>
               )}
             </div>
           </div>

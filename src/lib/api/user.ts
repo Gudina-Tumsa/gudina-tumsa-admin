@@ -70,6 +70,8 @@ export const getMe = async (token : string): Promise<LoginResponse> => {
 export interface GetUsersRequset {
     page : number;
     limit : number;
+    role?: string;
+    search?: string;
 }
 
 export interface UserResponse {
@@ -116,6 +118,8 @@ export const getUsers = async (request: GetUsersRequset, token: string): Promise
         // if (request.savedByUser) params.append('savedByUser' , request.savedByUser)
         if (request.page) params.append('page', String(request.page));
         if (request.limit) params.append('limit', String(request.limit));
+        if (request.role) params.append('role', request.role);
+        if (request.search) params.append('search', request.search);
 
 
         const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/users?${params.toString()}`, {

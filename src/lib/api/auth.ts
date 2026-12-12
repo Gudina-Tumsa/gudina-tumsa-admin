@@ -66,3 +66,27 @@ export const logout = async (userId : string , deviceId : string) => {
         throw error;
     }
 };
+
+export const refreshSession = async (refreshToken: string): Promise<{ token: string; refreshToken: string; expiresAt: string }> => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/users/refresh`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ refreshToken }),
+            credentials: 'include',
+        });
+
+        if (!response.ok) {
+            const errorData: ApiError = await response.json();
+            throw new Error(errorData.message || 'Token refresh failed');
+        }
+
+        const data = await response.json();
+        return data.data;
+    } catch (error) {
+        console.error('Refresh token error:', error);
+        throw error;
+    }
+};

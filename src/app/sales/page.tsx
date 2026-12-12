@@ -30,7 +30,18 @@ export interface SaleRow {
   bankName?: string
 }
 
-function useSales(token: string | undefined, page: number, pageSize: number, statusFilter: string) {
+export type Period = "all" | "today" | "7d" | "30d"
+
+function periodRange(period: Period): { from?: string; to?: string } {
+  if (period === "all") return {}
+  const from = new Date()
+  from.setHours(0, 0, 0, 0)
+  if (period === "7d") from.setDate(from.getDate() - 6)
+  if (period === "30d") from.setDate(from.getDate() - 29)
+  return { from: from.toISOString() }
+}
+
+function useSales(token: string | undefined, page: number, pageSize: number, statusFilter: string, period: Period) {
   const [sales, setSales] = useState<SaleRow[]>([])
   const [loading, setLoading] = useState(false)
   const [totalRows, setTotalRows] = useState(0)
@@ -46,6 +57,7 @@ function useSales(token: string | undefined, page: number, pageSize: number, sta
         page,
         limit: pageSize,
         status: statusFilter !== "all" ? (statusFilter as any) : undefined,
+        ...periodRange(period),
       },
       token
     )
@@ -59,14 +71,14 @@ function useSales(token: string | undefined, page: number, pageSize: number, sta
         toast.error("Failed to load sales")
       })
       .finally(() => setLoading(false))
-  }, [token, page, pageSize, statusFilter, refreshIndex])
+  }, [token, page, pageSize, statusFilter, period, refreshIndex])
 
   const refresh = () => setRefreshIndex((n) => n + 1)
 
   return { sales, loading, totalRows, refresh }
 }
 
-function useSalesSummary(token: string | undefined, refreshIndex: number) {
+function useSalesSummary(token: string | undefined, refreshIndex: number, period: Period) {
   const [summary, setSummary] = useState<{
     totalSales: number
     totalRevenue: number
@@ -84,7 +96,7 @@ function useSalesSummary(token: string | undefined, refreshIndex: number) {
   useEffect(() => {
     if (!token) return
 
-    getSalesSummary(token)
+    getSalesSummary(token, periodRange(period))
       .then((res) => {
         const data = res?.data ?? {}
         setSummary({
@@ -96,7 +108,7 @@ function useSalesSummary(token: string | undefined, refreshIndex: number) {
         })
       })
       .catch((err) => console.error(err))
-  }, [token, refreshIndex])
+  }, [token, refreshIndex, period])
 
   return summary
 }
@@ -104,11 +116,12 @@ function useSalesSummary(token: string | undefined, refreshIndex: number) {
 export default function Page() {
   const token = useSelector((state: RootState) => state.user?.session?.token)
   const [page, setPage] = useState(1)
-  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [statusFilter, setStatusFilter] = useState<string>("completed")
+  const [period, setPeriod] = useState<Period>("all")
   const pageSize = 10
 
-  const { sales, loading, totalRows, refresh } = useSales(token, page, pageSize, statusFilter)
-  const summary = useSalesSummary(token, 0)
+  const { sales, loading, totalRows, refresh } = useSales(token, page, pageSize, statusFilter, period)
+  const summary = useSalesSummary(token, 0, period)
 
   // Order has no dedicated "refund" endpoint the way Sale does — refunding an order is just
   // moving its status to REFUNDED via the same admin status-update endpoint the Orders page uses.
@@ -160,6 +173,8 @@ export default function Page() {
                   currentPage={page}
                   onPageChange={setPage}
                   statusFilter={statusFilter}
+                  period={period}
+                  setPeriod={(v) => { setPeriod(v); setPage(1) }}
                   setStatusFilter={setStatusFilter}
                   onRefund={handleRefund}
                   onFinalize={handleFinalize}

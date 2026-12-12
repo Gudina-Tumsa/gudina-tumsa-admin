@@ -4,7 +4,10 @@
 export interface RoleResponse {
     _id : string;
     name: string;
+    description: string;
     permissions: string[];
+    isSystem: boolean;
+    userCount: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -12,7 +15,16 @@ export interface RoleResponse {
 export interface RoleListResponse {
     data : {
         roles: RoleResponse[];
+        total?: number;
+        page?: number;
+        limit?: number;
     }
+}
+
+export interface CreateRoleRequest {
+    name: string;
+    description?: string;
+    permissions?: string[];
 }
 
 interface GetRolesRequest {
@@ -23,6 +35,29 @@ interface GetRolesRequest {
 interface ApiError {
     message: string;
     statusCode: number;
+}
+
+export const createRole = async (request: CreateRoleRequest, token: string): Promise<RoleResponse> => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/role`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify(request),
+        });
+
+        if (!response.ok) {
+            const errorData: ApiError = await response.json();
+            throw new Error(errorData.message || 'Failed to create role');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Create role error:', error);
+        throw error;
+    }
 }
 
 export const deleteRole = async(id : string, token: string)  => {
@@ -77,7 +112,14 @@ export const getRoles = async (request: GetRolesRequest, token: string): Promise
 }
 
 
-export const updateRoleApi = async (updatedEvent: z.infer<typeof schema>, token: string)=> {
+export interface UpdateRoleRequest {
+    id: string;
+    name: string;
+    description?: string;
+    permissions?: string[];
+}
+
+export const updateRoleApi = async (updatedEvent: UpdateRoleRequest, token: string)=> {
 
     try {
         const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/role/${updatedEvent.id}`, {
@@ -88,6 +130,8 @@ export const updateRoleApi = async (updatedEvent: z.infer<typeof schema>, token:
             },
             body: JSON.stringify({
                 name: updatedEvent.name,
+                description: updatedEvent.description,
+                permissions: updatedEvent.permissions,
 
             }),
         });

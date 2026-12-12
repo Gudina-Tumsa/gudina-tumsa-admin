@@ -74,7 +74,7 @@ function SalesSummaryCards({
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Total Revenue (ETB)</CardDescription>
+          <CardDescription>Total Revenue (ETB) — completed only</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
             {summary.totalRevenue}
           </CardTitle>
@@ -218,6 +218,8 @@ export function DataTable({
   onPageChange,
   statusFilter,
   setStatusFilter,
+  period,
+  setPeriod,
   onRefund,
   onFinalize,
 }: {
@@ -235,6 +237,8 @@ export function DataTable({
   onPageChange: (page: number) => void
   statusFilter: string
   setStatusFilter: (value: string) => void
+  period: string
+  setPeriod: (value: string) => void
   onRefund: (id: string, kind: "sale" | "order") => void
   onFinalize: (id: string, kind: "sale" | "order") => void
 }) {
@@ -252,7 +256,7 @@ export function DataTable({
     <div className="w-full flex-col justify-start gap-6">
       <SalesSummaryCards summary={summary} />
 
-      <div className="flex items-center justify-between px-4 lg:px-6 pt-4">
+      <div className="flex items-center gap-2 px-4 lg:px-6 pt-4">
         <div className="w-[180px]">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="h-8 text-sm w-full">
@@ -264,6 +268,19 @@ export function DataTable({
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="refunded">Refunded</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-[160px]">
+          <Select value={period} onValueChange={setPeriod}>
+            <SelectTrigger className="h-8 text-sm w-full">
+              <SelectValue placeholder="Period" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All time</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
             </SelectContent>
           </Select>
         </div>

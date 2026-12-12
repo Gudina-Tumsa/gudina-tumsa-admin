@@ -72,10 +72,16 @@ export const getAdminSales = async (
     }
 };
 
-export const getSalesSummary = async (token: string): Promise<SalesSummaryResponse> => {
+export const getSalesSummary = async (
+    token: string,
+    range: { from?: string; to?: string } = {}
+): Promise<SalesSummaryResponse> => {
     try {
+        const params = new URLSearchParams();
+        if (range.from) params.append('from', range.from);
+        if (range.to) params.append('to', range.to);
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_BASE_URL}/api/sales/admin/summary`,
+            `${process.env.NEXT_PUBLIC_BASE_URL}/api/sales/admin/summary?${params.toString()}`,
             {
                 method: 'GET',
                 headers: authHeaders(token),
