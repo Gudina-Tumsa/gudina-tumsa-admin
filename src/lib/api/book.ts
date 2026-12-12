@@ -182,3 +182,37 @@ export const setTodaysSelection = async (id: string, selected: boolean, token: s
         throw error;
     }
 };
+
+
+export interface BookOwner {
+    _id: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    username?: string;
+}
+
+const ownersRequest = async (id: string, token: string, ownerIds?: string[]): Promise<BookOwner[]> => {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/book/${id}/owners`, {
+        method: ownerIds ? 'PUT' : 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+        },
+        body: ownerIds ? JSON.stringify({ ownerIds }) : undefined,
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Request for book owners failed');
+    }
+
+    return (await response.json()).data.owners;
+};
+
+// Admin only. Owners can see the book's sales and read it without buying it.
+export const getBookOwners = (id: string, token: string) => ownersRequest(id, token);
+
+// Replaces the whole owner list.
+export const setBookOwners = (id: string, ownerIds: string[], token: string) => ownersRequest(id, token, ownerIds);

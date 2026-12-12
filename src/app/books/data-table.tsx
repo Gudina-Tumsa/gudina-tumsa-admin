@@ -95,6 +95,7 @@ import {
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { deleteBook , updateBook } from "@/lib/api/book"
+import { OwnerPicker } from "@/components/owner-picker"
 import { getCategories } from "@/lib/api/category"
 import {useSelector} from "react-redux";
 import {RootState} from "@/app/store/store";
@@ -962,7 +963,7 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
 
 
 
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Edit Book</DialogTitle>
                 <DialogDescription>
@@ -974,6 +975,7 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
                   onSave={handleSave}
                   onCancel={() => setIsEditDialogOpen(false)}
               />
+              <OwnerPicker bookId={row.original.id} />
             </DialogContent>
 
 

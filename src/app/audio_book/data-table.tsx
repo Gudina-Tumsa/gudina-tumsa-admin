@@ -24,6 +24,7 @@ import {Tabs, TabsContent} from "@/components/ui/tabs"
 import {Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription} from "@/components/ui/dialog";
 import toast from "react-hot-toast"
 import { deleteBook , updateBook } from "@/lib/api/book"
+import { OwnerPicker } from "@/components/owner-picker"
 import { getCategories } from "@/lib/api/category"
 import {useSelector} from "react-redux";
 import {RootState} from "@/app/store/store";
@@ -715,9 +716,9 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
 
 
 
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Edit Book</DialogTitle>
+                <DialogTitle>Edit Audio Book</DialogTitle>
                 <DialogDescription>
                   Make changes to the event here. Click save when you're done.
                 </DialogDescription>
@@ -727,6 +728,7 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
                   onSave={handleSave}
                   onCancel={() => setIsEditDialogOpen(false)}
               />
+              <OwnerPicker bookId={row.original.id} />
             </DialogContent>
 
 
